@@ -639,6 +639,29 @@ def remote(args: list[str]) -> int:
     return subprocess.run(["adb", "-d", "shell", cmd]).returncode
 
 
+def _run_options(q):
+    """acart run's own options (also accepted after DIR, as the docs show them)"""
+    q.add_argument("--lang", help="the system language (zh-CN, en); default: as last time, or $LANG")
+    q.add_argument("--size", help="the screen (default: the handheld's, runtime.toml [display])")
+    q.add_argument("--fresh", action="store_true", help="an empty save directory, thrown away after")
+    q.add_argument("--software", action="store_true", help="software rendering (no GPU)")
+    q.add_argument("--no-audio", action="store_true", help="no sound (when this PC's audio misbehaves)")
+    q.add_argument("--debug", action="store_true", help="print every key the simulator receives")
+    q.add_argument("--browser", action="store_true",
+                   help="screen, sound and gamepads in a browser page (the default without a Wayland desktop)")
+    q.add_argument("--port", type=int, default=7300, help="the browser page's port on this machine")
+    q.add_argument("--no-open", action="store_true", help="don't open the browser by itself")
+    q.add_argument("--image", help=f"the runtime image (default {RUNTIME_IMAGE}:<the cart's platform>)")
+    q.add_argument("--camera", choices=["clip", "scene", "webcam", "none"], default="clip",
+                   help="what the simulated camera sees: a recording from the handheld's camera (default), a "
+                        "test scene (colour patches; deterministic), this PC's webcam (on Linux the device, "
+                        "with --browser the browser's), or none (as a handheld without one)")
+    q.add_argument("--camera-permission", choices=["allow", "ask", "deny"], default="allow",
+                   help="the user's answer to the camera prompt: allow (default), ask (prompt, as the "
+                        "handheld's first time), deny")
+    q.add_argument("--camera-device", default="/dev/video0", help="the webcam (--camera webcam, Linux)")
+
+
 def main(argv=None) -> int:
     # Output redirected on Windows gets the old code page (cp1252, GBK), which has no ✓ and
     # crashed acart check: write UTF-8 there instead (a log file reads it), never fail on a sign
@@ -676,25 +699,7 @@ def main(argv=None) -> int:
     p.add_argument("dir")
     p.add_argument("--launch", action="store_true")
     p = sub.add_parser("run", help="run a cart directory on this PC as the handheld would")
-    p.add_argument("--lang", help="the system language (zh-CN, en); default: as last time, or $LANG")
-    p.add_argument("--size", help="the screen (default: the handheld's, runtime.toml [display])")
-    p.add_argument("--fresh", action="store_true", help="an empty save directory, thrown away after")
-    p.add_argument("--software", action="store_true", help="software rendering (no GPU)")
-    p.add_argument("--no-audio", action="store_true", help="no sound (when this PC's audio misbehaves)")
-    p.add_argument("--debug", action="store_true", help="print every key the simulator receives")
-    p.add_argument("--browser", action="store_true",
-                   help="screen, sound and gamepads in a browser page (the default without a Wayland desktop)")
-    p.add_argument("--port", type=int, default=7300, help="the browser page's port on this machine")
-    p.add_argument("--no-open", action="store_true", help="don't open the browser by itself")
-    p.add_argument("--image", help=f"the runtime image (default {RUNTIME_IMAGE}:<the cart's platform>)")
-    p.add_argument("--camera", choices=["clip", "scene", "webcam", "none"], default="clip",
-                   help="what the simulated camera sees: a recording from the handheld's camera (default), a "
-                        "test scene (colour patches; deterministic), this PC's webcam (on Linux the device, "
-                        "with --browser the browser's), or none (as a handheld without one)")
-    p.add_argument("--camera-permission", choices=["allow", "ask", "deny"], default="allow",
-                   help="the user's answer to the camera prompt: allow (default), ask (prompt, as the "
-                        "handheld's first time), deny")
-    p.add_argument("--camera-device", default="/dev/video0", help="the webcam (--camera webcam, Linux)")
+    _run_options(p)
     p.add_argument("dir")
     p.add_argument("args", nargs=argparse.REMAINDER)
     p = sub.add_parser("exec", help="run a command in the runtime image, headless (tests, tools)")
@@ -720,6 +725,17 @@ def main(argv=None) -> int:
     p.add_argument("id")
     raw = list(sys.argv[1:] if argv is None else argv)
     a = ap.parse_args(raw)
+
+    if a.cmd == "run":
+        # acart run DIR --fresh works too (as the docs show it): run's own options after DIR are
+        # acart's; anything else, and everything after "--", goes to the cart
+        rest, cart = a.args, []
+        if "--" in rest:
+            rest, cart = rest[:rest.index("--")], rest[rest.index("--") + 1:]
+        opts = argparse.ArgumentParser(prog="acart run", add_help=False)
+        _run_options(opts)
+        _, unknown = opts.parse_known_args(rest, namespace=a)   # (no defaults over what came before DIR)
+        a.args = unknown + cart
 
     if a.cmd == "exec":
         # acart exec DIR --env K=V -- CMD works too: the options before "--" are acart's

@@ -21,7 +21,10 @@ acart run DIR --lang en          # 系统语言（zh-CN、en）；默认沿用�
 acart run DIR --software         # 软件渲染（没有能用的 GPU 时）
 acart run DIR --no-audio         # 不出声（电脑的声音有问题时）
 acart run DIR --browser          # 在浏览器里运行（没有 Wayland 桌面时自动用）
+acart run DIR -- --lang x        # 给卡带的参数和上面的选项同名时，放在 -- 后面
 ```
+
+选项写在 DIR 前面或后面都可以；acart 不认识的参数都交给卡带。
 
 需要 Docker（或 Podman）。在 Linux 的 Wayland 桌面上，卡带开在一个窗口里；没有 Wayland 的桌面上自动改用**浏览器模式**：画面、声音和手柄都在浏览器的一个页面里（`http://localhost:7300`，页面就绪后自动打开），第一次要点一下页面才有声音。也可以用 `--browser` 指定，`--port` 换端口，`--no-open` 不自动打开浏览器。
 
