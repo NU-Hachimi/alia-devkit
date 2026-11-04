@@ -8,7 +8,10 @@ pad.alia.Apps1, on this machine or, with --board, on the board over adb.
   acart pack DIR [-o OUT] [--key KEY] [--comp zstd|gzip]   build an .acart
   acart run DIR [ARGS...] [--lang L] [--fresh] [--software] [--browser]   run it on this
                                  PC as the handheld would (the alia-runtime image; Docker or
-                                 Podman): a window on a Wayland desktop, else a browser page
+                                 Podman): a window on a Wayland desktop, else a browser page;
+                                 a cart with [permissions] camera: --camera clip (a recording,
+                                 default) | scene (a test scene) | webcam (this PC's) | none, and
+                                 --camera-permission allow (default) | ask | deny
   acart exec DIR [--env K=V] -- COMMAND...   run a command in the runtime image, headless
                                  (tests and tools: pytest is there); DIR read-write, the cwd
   acart info FILE                read an .acart's trailer: manifest, hash, signature
@@ -425,6 +428,15 @@ def cmd_run(a) -> int:
         cmd += ["--device", f"{p}:/run/host-input/pad{i}:r"]
     if pads:
         cmd += ["-e", "ALIA_RT_PADS=" + ":".join(f"/run/host-input/pad{i}" for i in range(len(pads)))]
+    if c.permissions.get("camera"):  # the simulated camera (alia-runtime's docs/design.md §8.1)
+        cmd += ["-e", f"ALIA_RT_CAMERA={a.camera}", "-e", f"ALIA_RT_CAMERA_PERMISSION={a.camera_permission}"]
+        if a.camera == "webcam" and not browser:
+            dev = a.camera_device
+            if not os.path.exists(dev):
+                print(f"acart run: no webcam at {dev} (--camera-device; or --browser: the browser's camera)",
+                      file=sys.stderr)
+                return 2
+            cmd += ["--device", dev, "-e", "ALIA_RT_CAMERA_DEVICE=" + dev]
     if not c.permissions.get("network") and not browser:
         cmd += ["--network", "none"]
     cmd.append(image)
@@ -675,6 +687,14 @@ def main(argv=None) -> int:
     p.add_argument("--port", type=int, default=7300, help="the browser page's port on this machine")
     p.add_argument("--no-open", action="store_true", help="don't open the browser by itself")
     p.add_argument("--image", help=f"the runtime image (default {RUNTIME_IMAGE}:<the cart's platform>)")
+    p.add_argument("--camera", choices=["clip", "scene", "webcam", "none"], default="clip",
+                   help="what the simulated camera sees: a recording from the handheld's camera (default), a "
+                        "test scene (colour patches; deterministic), this PC's webcam (on Linux the device, "
+                        "with --browser the browser's), or none (as a handheld without one)")
+    p.add_argument("--camera-permission", choices=["allow", "ask", "deny"], default="allow",
+                   help="the user's answer to the camera prompt: allow (default), ask (prompt, as the "
+                        "handheld's first time), deny")
+    p.add_argument("--camera-device", default="/dev/video0", help="the webcam (--camera webcam, Linux)")
     p.add_argument("dir")
     p.add_argument("args", nargs=argparse.REMAINDER)
     p = sub.add_parser("exec", help="run a command in the runtime image, headless (tests, tools)")
