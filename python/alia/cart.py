@@ -19,6 +19,9 @@ FORMAT = 1
 MANIFEST = "cart.toml"
 RUNTIMES = ("native", "python", "qce", "retroarch", "godot", "love")
 INPUTS = ("gamepad", "motion", "haptics", "touch", "keyboard")
+# [permissions]: network (the sandbox gets the network), camera (the frame socket; the user is
+# asked the first time, docs/camera.md 3.3.1)
+PERMISSIONS = ("network", "camera")
 # [locale.<tag>]: a BCP 47 language tag, language[-Script][-REGION] (zh, zh-Hant, zh-CN, en, pt-BR)
 LANG_TAG = re.compile(r"[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?")
 # Art kinds, with the file used when [art] doesn't name one. A missing file is fine:
@@ -174,6 +177,9 @@ def _parse(root: Path, data: dict, check_files: bool = True) -> Cart:
     if confirm not in ("system", "east", "south"):
         raise CartError("input.confirm should be system, east or south")
     perms = {k: bool(v) for k, v in _get(data, "permissions", dict, {}).items()}
+    unknown = sorted(set(perms) - set(PERMISSIONS))
+    if unknown:
+        raise CartError(f"permissions: unknown {unknown} (known: {', '.join(PERMISSIONS)})")
     save = _get(data, "save", dict, {})
 
     art_t = _get(data, "art", dict, {})

@@ -123,3 +123,10 @@ title = "遊戲"
     assert c.summary()["titles"]["zh-Hant"] == "遊戲"
     with pytest.raises(cartlib.CartError, match="language tag"):
         cartlib.load(make(tmp_path, name="bad", extra='[locale.Chinese]\ntitle = "x"'))
+
+
+def test_permissions(tmp_path):
+    c = cartlib.load(make(tmp_path, extra="[permissions]\ncamera = true\nnetwork = false"))
+    assert c.permissions == {"camera": True, "network": False}
+    with pytest.raises(cartlib.CartError, match="unknown"):
+        cartlib.load(make(tmp_path, name="g2", extra="[permissions]\nmicrophone = true"))

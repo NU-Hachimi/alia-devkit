@@ -45,6 +45,7 @@ confirm = "system"      # system | east | south：确认键跟随系统，或者
 
 [permissions]
 network = false         # true：沙箱里有网络
+camera  = false         # true：可以用相机（第一次用时系统问用户，见 camera.md）
 
 [save]
 quota_kb = 1024         # 存档目录的上限

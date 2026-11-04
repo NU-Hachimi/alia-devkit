@@ -9,9 +9,10 @@ Alia Pad 的开发包：给 Alia Pad 掌机（基于 Arduino UNO Q）做游戏�
 
 | | |
 |---|---|
-| `docs/` | 卡带格式（`cart.md`）、运行时约定（`runtime.md`）、平台基线（`platform.md`）、原生卡带交叉编译（`native.md`）、工具（`tools.md`）、刷机（`flashing.md`） |
+| `docs/` | 卡带格式（`cart.md`）、运行时约定（`runtime.md`）、相机（`camera.md`）、平台基线（`platform.md`）、原生卡带交叉编译（`native.md`）、工具（`tools.md`）、刷机（`flashing.md`） |
 | `python/` | Python SDK `alia-sdk`：卡带清单、存档（`alia.save`）、`.acart` 文件，命令行工具 `acart` |
 | `include/alia/save.h` | C/C++ 存档接口，单头文件，和 Python 的 `alia.save` 读写同一套文件 |
+| `include/alia/camera.h`、`camera/` | 相机接口（C/C++ 单头文件，Python 是 `alia.camera`）和参考着色器，见 `docs/camera.md` |
 | `sysroot/` | 原生卡带交叉编译用：按版本锁从 Debian / Arduino 官方源下载与设备一致的库，CMake 工具链文件 |
 | `examples/` | 两个最小卡带：`hello-python`（纯 Python）、`hello-c`（C + SDL3） |
 
