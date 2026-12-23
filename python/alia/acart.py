@@ -350,6 +350,27 @@ def runtime_size():
     return runtime.display()["size"]
 
 
+def _pad_motion(dev: str) -> str | None:
+    """A PC gamepad's motion sensors: the event node of the same pad (the same uniq, its
+    Bluetooth address) that says it's an accelerometer; SDL pairs the two the same way."""
+    ev = os.path.basename(dev)
+    try:
+        uniq = open(f"/sys/class/input/{ev}/device/uniq").read().strip()
+    except OSError:
+        return None
+    if not uniq:
+        return None
+    for props in glob.glob("/sys/class/input/event*/device/properties"):
+        other = props.split("/")[4]
+        try:
+            accel = int(open(props).read().split()[-1], 16) & (1 << 6)   # INPUT_PROP_ACCELEROMETER
+            if other != ev and accel and open(props[:-len("properties")] + "uniq").read().strip() == uniq:
+                return f"/dev/input/{other}"
+        except (OSError, ValueError, IndexError):
+            continue
+    return None
+
+
 def cmd_run(a) -> int:
     """Run a cart directory on this PC the way the handheld runs it, in the alia-runtime
     image (Docker or Podman): the same libraries, rules, gamepad and pause behaviour."""
@@ -423,11 +444,19 @@ def cmd_run(a) -> int:
     else:
         print("note: no PipeWire here: the cart runs without sound", file=sys.stderr)
     # the PC's gamepads (in the browser mode the page reads them, any system)
+    # read-write: the game's rumble goes back to them; with a pad's motion sensors (another
+    # node: DualSense, DualShock 4, Switch Pro) when it has them, for the handheld's
     pads = [] if browser else sorted({os.path.realpath(p) for p in glob.glob("/dev/input/by-id/*-event-joystick")})
+    inside = []
     for i, p in enumerate(pads):
-        cmd += ["--device", f"{p}:/run/host-input/pad{i}:r"]
+        cmd += ["--device", f"{p}:/run/host-input/pad{i}:rw"]
+        inside.append(f"/run/host-input/pad{i}")
+        motion = _pad_motion(p)
+        if motion:
+            cmd += ["--device", f"{motion}:/run/host-input/motion{i}:r"]
+            inside.append(f"/run/host-input/motion{i}")
     if pads:
-        cmd += ["-e", "ALIA_RT_PADS=" + ":".join(f"/run/host-input/pad{i}" for i in range(len(pads)))]
+        cmd += ["-e", "ALIA_RT_PADS=" + ":".join(inside)]
     if c.permissions.get("camera"):  # the simulated camera (alia-runtime's docs/design.md §8.1)
         cmd += ["-e", f"ALIA_RT_CAMERA={a.camera}", "-e", f"ALIA_RT_CAMERA_PERMISSION={a.camera_permission}"]
         if a.camera == "webcam" and not browser:

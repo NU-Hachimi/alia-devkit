@@ -78,6 +78,12 @@ acart --board watch                         # 每个事件一行：启动、退�
 
 `watch` 的输出：`foreground ID|- STATE`、`started ID`、`exited ID CODE`、`crashed ID LOG`、`carts-changed`。退出码是负数时表示被信号结束（`-9` 是 SIGKILL）。
 
+### 不用 adb：经 Wi-Fi 导入、看画面（系统 v0.2.0-dev 起）
+
+- **导入卡带**：设备的主页卡带栏最后有「＋ 导入」。打开后屏幕上显示一个网址和 6 位配对码；同一个网络里的电脑用浏览器打开网址、输入配对码，把 `.acart` 拖进网页（可以一次多个）。导入后主页自动选中新卡带。只收打包好的 `.acart`，签名规则和 `install` 一样。
+- **看画面、听声音**：设置 → 网络和设备 → 画面串流，同样是浏览器打开网址、输入配对码，带声音。适合在电脑上看游戏画面、录演示。
+- 这两项模拟器里没有（模拟器本来就在电脑上开窗口）。
+
 ## 4. 调试
 
 - **日志**：卡带的输出在 `adb shell cat .local/share/alia/logs/ID.log`。

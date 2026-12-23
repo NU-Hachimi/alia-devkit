@@ -11,8 +11,8 @@
    arduino-flasher-cli flash unoq alia-pad-os-<版本>-unoq.tar.zst --root-size 16GB --yes
    ```
 3. 拔掉跳线，重新上电。第一次开机会扩展分区、生成这块板子自己的 ID 和密钥。
-4. `adb devices` 能看到板子。连 Wi-Fi：`adb shell nmcli dev wifi connect <名称> password <密码>`。
+4. `adb devices` 能看到板子。连 Wi-Fi：在设备的设置里连（有屏幕键盘），或者 `adb shell nmcli dev wifi connect <名称> password <密码>`。
 
 默认用户 `alia`，密码 `alia`（adb 登录就是这个用户），请改掉：`adb shell passwd`。
 
-开发板没有屏幕。经 USB 在电脑上看画面、听声音的工具以后加入开发包。
+在电脑上看设备的画面、听声音：设置 → 网络和设备 → 画面串流，用浏览器打开（`tools.md`「不用 adb」）。
